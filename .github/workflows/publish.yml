@@ -25,3 +25,23 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  # Opens an ha-pgw PR bumping its exact pgw-api pin, which is the only way
+  # a release reaches its users. Needs HA_PGW_TOKEN: a fine-grained token
+  # with Contents and Pull requests read/write on zackwag/ha-pgw.
+  bump-ha-pgw:
+    needs: publish
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Open the ha-pgw bump PR
+        env:
+          GH_TOKEN: ${{ secrets.HA_PGW_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: VERSION="${TAG#v}" .github/scripts/bump-ha-pgw.sh
